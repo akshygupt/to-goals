@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import Eyes from '../components/Eyes';
-import Smile from '../components/Smile';
+import Celebration from '../components/Celebration';
 import StickerLayer from '../components/StickerLayer';
 import { ChartIcon, GearIcon, GoalIcon, TodayIcon } from '../components/Icons';
 import { isoDate, tasksForDay, useStore } from '../store';
@@ -43,8 +43,14 @@ export default function HomeScreen({
       <StickerLayer editing={arrange} onDone={() => onDoneArranging?.()} />
       <div className="start-center">
         <p className="wordmark">TO GOALS</p>
-        <Eyes size={200} happy={allDone} />
-        {allDone ? <Smile /> : <p className="mood">{mood}</p>}
+        {allDone ? (
+          <Celebration size={200} />
+        ) : (
+          <>
+            <Eyes size={200} />
+            <p className="mood">{mood}</p>
+          </>
+        )}
       </div>
       <nav className="start-menu" aria-label="Go to">
         {MENU.map((m) => (

@@ -27,11 +27,22 @@ const HAPPY = [
 ];
 const HAPPY_TOP = 5;
 
+// Peacefully closed eyes: a downward arc (‿), like a content, sleepy face.
+const CLOSED = [
+  '#.......#',
+  '.##...##.',
+  '...###...',
+];
+const CLOSED_TOP = 5;
+
+/** How the eyes look: open (following you), ^ ^ happy, ‿ ‿ closed, or a wink. */
+export type EyeMood = 'open' | 'happy' | 'closed' | 'wink';
+
 /**
  * Pixel-art mascot whose pupils follow the pointer, one pixel at a time.
- * With `happy`, the eyes close into smiling ^ ^ arcs.
+ * `mood` can close the eyes into happy ^ ^ arcs, peaceful ‿ ‿ arcs, or a wink.
  */
-export default function Eyes({ size = 120, happy = false }: { size?: number; happy?: boolean }) {
+export default function Eyes({ size = 120, mood = 'open' }: { size?: number; mood?: EyeMood }) {
   const ref = useRef<SVGSVGElement>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blink, setBlink] = useState(false);
@@ -50,18 +61,22 @@ export default function Eyes({ size = 120, happy = false }: { size?: number; hap
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', move); clearInterval(t); };
   }, []);
 
+  const arc = (ox: number, shape: string[], top: number) => {
+    const px: React.ReactNode[] = [];
+    shape.forEach((row, y) =>
+      [...row].forEach((c, x) => {
+        if (c !== '#') return;
+        // Two pixels tall makes the arc bold and friendly.
+        px.push(<rect key={`a${x}-${y}`} x={ox + x} y={top + y} width={1} height={2} className="eye-ink" />);
+      })
+    );
+    return px;
+  };
+
   const eye = (ox: number) => {
     const px: React.ReactNode[] = [];
-    if (happy) {
-      HAPPY.forEach((row, y) =>
-        [...row].forEach((c, x) => {
-          if (c !== '#') return;
-          // Second row of pixels just below makes the arc bold and friendly.
-          px.push(<rect key={`h${x}-${y}`} x={ox + x} y={HAPPY_TOP + y} width={1} height={2} className="eye-ink" />);
-        })
-      );
-      return px;
-    }
+    if (mood === 'happy' || (mood === 'wink' && ox > 0)) return arc(ox, HAPPY, HAPPY_TOP);
+    if (mood === 'closed') return arc(ox, CLOSED, CLOSED_TOP);
     if (blink) {
       for (let x = 0; x < W; x++) px.push(<rect key={`b${x}`} x={ox + x} y={6} width={1} height={1} className="eye-ink" />);
       return px;

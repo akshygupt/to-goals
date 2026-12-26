@@ -54,7 +54,7 @@ export default function Smile({ size = 170 }: { size?: number }) {
   const w = rows[0].length, h = rows.length;
   const cls = (c: string) => (c === '#' ? 'eye-ink' : null);
   return (
-    <div className="smile-wrap">
+    <span className="smile-wrap">
       <svg
         className={`smile ${frame === FRAMES.length - 1 ? 'done' : ''}`}
         width={size}
@@ -71,7 +71,6 @@ export default function Smile({ size = 170 }: { size?: number }) {
           })
         )}
       </svg>
-      <p className="smile-text">All done today!</p>
-    </div>
+    </span>
   );
 }

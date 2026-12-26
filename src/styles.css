@@ -505,3 +505,25 @@ img.smooth { image-rendering: auto !important; }
 .breakdown-ask { border: var(--px) dashed var(--ink); padding: 10px 12px; margin-bottom: 12px; }
 .breakdown-q { font-size: 18px; margin: 0 0 4px; }
 .breakdown-ask .muted { margin: 0; font-size: 14px; }
+
+/* Celebrations on the start screen (all of today's tasks done) */
+.celebration { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; -webkit-tap-highlight-color: transparent; }
+.celebration:focus-visible { outline: var(--px) dashed var(--ink); outline-offset: 6px; }
+.celebration .face { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; }
+.move-dance { animation: celebrate-dance 0.5s steps(2) 6; }
+.move-jump { animation: celebrate-jump 0.7s steps(6) 3; }
+.move-closed { animation: celebrate-breathe 1.6s steps(4) 2; }
+.move-wink { animation: celebrate-tilt 0.8s steps(4) 1; }
+@keyframes celebrate-dance {
+  0%, 100% { transform: translateX(-10px) rotate(-6deg); }
+  50% { transform: translateX(10px) rotate(6deg); }
+}
+@keyframes celebrate-jump {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  15% { transform: translateY(0) scale(1.06, 0.92); }
+  50% { transform: translateY(-40px) scale(0.97, 1.04); }
+  85% { transform: translateY(0) scale(1.05, 0.94); }
+}
+@keyframes celebrate-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes celebrate-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .celebration .face { animation: none; } }
