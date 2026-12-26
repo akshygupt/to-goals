@@ -527,3 +527,13 @@ img.smooth { image-rendering: auto !important; }
 @keyframes celebrate-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes celebrate-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
 @media (prefers-reduced-motion: reduce) { .celebration .face { animation: none; } }
+
+/* Rainbow celebration: arcs over the face, band by band */
+.celebration .face { position: relative; }
+.rainbow { position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; pointer-events: none; }
+.move-rainbow { margin-top: 36px; } /* room for the arch above the eyes */
+.rainbow-band { opacity: 0; animation: rainbow-in 0.3s steps(3) forwards; }
+.move-rainbow { animation: celebrate-breathe 1.6s steps(4) 2; }
+@keyframes rainbow-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rainbow-band { animation: none; opacity: 1; } }
+.celebration .face { isolation: isolate; }
