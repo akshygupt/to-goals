@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// Pixel mouth frames, 25 wide: '#' = mouth, 'T' = tongue, 'C' = blushing cheek.
-// It grows from a small closed smile into a big open, happy smile with rosy cheeks.
+// Pixel mouth frames, 25 wide: '#' = mouth, drawn in the text colour.
+// It grows from a small closed smile into a big open, happy smile.
 const FRAMES = [
   [
     '.........................',
@@ -22,8 +22,8 @@ const FRAMES = [
     '.........................',
   ],
   [
-    'CC..#################..CC',
-    'CC..#################..CC',
+    '....#################....',
+    '....#################....',
     '.....###############.....',
     '......#############......',
     '........#########........',
@@ -31,12 +31,12 @@ const FRAMES = [
     '.........................',
   ],
   [
-    'CC..#################..CC',
-    'CC..#################..CC',
+    '....#################....',
+    '....#################....',
     '.....###############.....',
-    '.....######TTT######.....',
-    '......####TTTTT####......',
-    '........##TTTTT##........',
+    '.....###############.....',
+    '......#############......',
+    '........#########........',
     '..........#####..........',
   ],
 ];
@@ -52,7 +52,7 @@ export default function Smile({ size = 170 }: { size?: number }) {
 
   const rows = FRAMES[frame];
   const w = rows[0].length, h = rows.length;
-  const cls = (c: string) => (c === '#' ? 'eye-ink' : c === 'T' ? 'smile-tongue' : c === 'C' ? 'smile-cheek' : null);
+  const cls = (c: string) => (c === '#' ? 'eye-ink' : null);
   return (
     <div className="smile-wrap">
       <svg

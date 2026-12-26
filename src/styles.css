@@ -497,8 +497,6 @@ img.smooth { image-rendering: auto !important; }
 /* Friendly smile on the start screen */
 .smile-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
 .smile.done { animation: smile-bounce 0.6s steps(4) 1; }
-.smile-tongue { fill: #ff8fab; }
-.smile-cheek { fill: #ffb3c6; }
 .smile-text { margin: 12px 0 0; font-size: 18px; font-weight: 600; }
 @keyframes smile-bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .smile.done { animation: none; } }
