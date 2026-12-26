@@ -1,13 +1,15 @@
+import { useEffect } from 'react';
 import Eyes from '../components/Eyes';
+import Smile from '../components/Smile';
 import StickerLayer from '../components/StickerLayer';
 import { ChartIcon, GearIcon, GoalIcon, TodayIcon } from '../components/Icons';
-import { isoDate, useStore } from '../store';
+import { isoDate, tasksForDay, useStore } from '../store';
 
 export type Destination = 'track' | 'goals' | 'today' | 'settings';
 
 const MENU: { key: Destination; label: string; icon: React.ReactNode }[] = [
   { key: 'track', label: 'Track', icon: <ChartIcon /> },
-  { key: 'goals', label: 'Goals', icon: <GoalIcon /> },
+  { key: 'goals', label: 'Set goals', icon: <GoalIcon /> },
   { key: 'today', label: 'To-Day', icon: <TodayIcon /> },
   { key: 'settings', label: 'Settings', icon: <GearIcon /> },
 ];
@@ -25,17 +27,16 @@ export default function HomeScreen({
   arrange?: boolean;
   onDoneArranging?: () => void;
 }) {
-  const goals = useStore((s) => s.goals);
-  const year = new Date().getFullYear();
   const today = isoDate(new Date());
-  const mine = goals.filter((g) => g.year === year);
-  const doneToday = mine.filter((g) => g.completions.includes(today)).length;
-  const mood =
-    mine.length === 0
-      ? 'Hi! Where shall we go?'
-      : doneToday === mine.length
-        ? 'Everything done today. Nice!'
-        : `${doneToday} of ${mine.length} goals done today.`;
+  const goals = useStore((s) => s.goals);
+  const todays = tasksForDay(useStore((s) => s.tasks), today);
+  const syncDay = useStore((s) => s.syncDay);
+  // Make sure today's repeating goal steps are counted.
+  useEffect(() => syncDay(today), [today, goals, syncDay]);
+
+  const done = todays.filter((t) => t.done).length;
+  const allDone = todays.length > 0 && done === todays.length;
+  const mood = todays.length === 0 ? 'Hi! Where shall we go?' : `${done} of ${todays.length} tasks done today.`;
 
   return (
     <div className={`page home start ${arrange ? 'decorating' : ''}`}>
@@ -43,7 +44,7 @@ export default function HomeScreen({
       <div className="start-center">
         <p className="wordmark">TO GOALS</p>
         <Eyes size={200} />
-        <p className="mood">{mood}</p>
+        {allDone ? <Smile /> : <p className="mood">{mood}</p>}
       </div>
       <nav className="start-menu" aria-label="Go to">
         {MENU.map((m) => (

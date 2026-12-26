@@ -11,12 +11,14 @@ export const DEFAULT_PALETTE = PALETTE_PRESETS[0].colors;
 export type Theme = { bg: string; card: string; ink: string; accent: string; board: string };
 export type ThemeKey = keyof Theme;
 
-export const THEME_PRESETS: { name: string; theme: Theme }[] = [
-  { name: 'Black & white', theme: { bg: '#ffffff', card: '#ffffff', ink: '#000000', accent: '#000000', board: '#f2f2f2' } },
-  { name: 'Lavender', theme: { bg: '#f4eeff', card: '#fffdf8', ink: '#3d3553', accent: '#c7b8ff', board: '#fff1d6' } },
-  { name: 'Peach', theme: { bg: '#fff1e8', card: '#fffaf6', ink: '#4a3a35', accent: '#ffb59a', board: '#fde3d3' } },
-  { name: 'Mint', theme: { bg: '#e9f8f0', card: '#fbfffd', ink: '#2f4a40', accent: '#9adcc0', board: '#dff3ea' } },
-  { name: 'Night', theme: { bg: '#25213a', card: '#312b4a', ink: '#f3efff', accent: '#c7b8ff', board: '#1b182b' } },
+/** Themes set the app colours and the goal & task colours together. */
+const BW = PALETTE_PRESETS[0].colors, PASTEL = PALETTE_PRESETS[1].colors;
+export const THEME_PRESETS: { name: string; theme: Theme; palette: string[] }[] = [
+  { name: 'Black & white', theme: { bg: '#ffffff', card: '#ffffff', ink: '#000000', accent: '#000000', board: '#f2f2f2' }, palette: BW },
+  { name: 'Lavender', theme: { bg: '#f4eeff', card: '#fffdf8', ink: '#3d3553', accent: '#c7b8ff', board: '#fff1d6' }, palette: PASTEL },
+  { name: 'Peach', theme: { bg: '#fff1e8', card: '#fffaf6', ink: '#4a3a35', accent: '#ffb59a', board: '#fde3d3' }, palette: PASTEL },
+  { name: 'Mint', theme: { bg: '#e9f8f0', card: '#fbfffd', ink: '#2f4a40', accent: '#9adcc0', board: '#dff3ea' }, palette: PASTEL },
+  { name: 'Night', theme: { bg: '#25213a', card: '#312b4a', ink: '#f3efff', accent: '#c7b8ff', board: '#1b182b' }, palette: PASTEL },
 ];
 export const DEFAULT_THEME = THEME_PRESETS[0].theme;
 export const SYMBOLS = ['⬢', '●', '★', '♥', '◆', '✚', '▲', '✿'];
@@ -146,7 +148,7 @@ export const useStore = create<State>()(
       addCustomFact: (text, emoji) => set((s) => ({ customFacts: [...s.customFacts, { id: uid(), text, emoji: emoji || '🐾' }] })),
       deleteCustomFact: (id) => set((s) => ({ customFacts: s.customFacts.filter((f) => f.id !== id) })),
       theme: DEFAULT_THEME,
-      font: 'pixelify',
+      font: 'arcade-jersey',
       setFont: (font) => set({ font }),
 
       designs: [],
@@ -204,7 +206,7 @@ export const useStore = create<State>()(
         }),
       resetLook: () => {
         get().setPalette(DEFAULT_PALETTE);
-        set({ theme: DEFAULT_THEME, font: 'pixelify' });
+        set({ theme: DEFAULT_THEME, font: 'arcade-jersey' });
       },
       years: [thisYear, thisYear + 1, thisYear + 2],
       goals: [],
@@ -328,9 +330,9 @@ export const useStore = create<State>()(
     }),
     {
       name: 'habit-tracker-v1',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
-        const st = persisted as { goals?: Goal[]; tasks?: Task[]; theme?: Theme; palette?: string[] };
+        const st = persisted as { goals?: Goal[]; tasks?: Task[]; theme?: Theme; palette?: string[]; font?: string };
         if (version < 1 && st.goals) {
           st.goals = st.goals.map((g) => ({
             ...g,
@@ -347,6 +349,7 @@ export const useStore = create<State>()(
           st.goals = st.goals?.map((g) => ({ ...g, color: map.get(g.color) ?? DEFAULT_PALETTE[0] }));
           st.tasks = st.tasks?.map((t) => ({ ...t, color: map.get(t.color) ?? DEFAULT_PALETTE[0] }));
         }
+        if (version < 3 && (!st.font || st.font === 'pixelify')) st.font = 'arcade-jersey'; // new default font
         return st as State;
       },
     }

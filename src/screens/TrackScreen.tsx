@@ -126,20 +126,11 @@ function TrackCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
 }
 
 function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
-  const toggleCompletion = useStore((s) => s.toggleCompletion);
-  const today = isoDate(new Date());
   const isThisYear = goal.year === new Date().getFullYear();
-  // Open on the current month, with last month just before it; other years open on January.
-  const focusMonth = isThisYear ? Math.max(0, new Date().getMonth() - 1) : 0;
-  const [pickOpen, setPickOpen] = useState(false);
-  const [pickDate, setPickDate] = useState(isThisYear ? today : `${goal.year}-01-01`);
+  // Open on the current month (two months show at a time); other years open on January.
+  const focusMonth = isThisYear ? new Date().getMonth() : 0;
   const total = goal.completions.filter((d) => d.startsWith(String(goal.year))).length;
   const repeating = goal.parts.filter((p) => p.repeat.kind !== 'once');
-
-  const markPicked = () => {
-    if (!goal.completions.includes(pickDate)) toggleCompletion(goal.id, pickDate);
-    setPickOpen(false);
-  };
 
   return (
     <div className="page" style={{ ['--c' as string]: goal.color, ['--on-c' as string]: readableOn(goal.color) }}>
@@ -151,25 +142,6 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
         </div>
         <p className="muted">{total} days in {goal.year} · {streak(goal)} day streak</p>
       </header>
-
-      <div className="detail-actions">
-        <span className="muted">Tap a day to mark it done.</span>
-        <button className="pill-btn" onClick={() => setPickOpen((o) => !o)} aria-expanded={pickOpen}>✓ Done…</button>
-      </div>
-
-      {pickOpen && (
-        <div className="date-drop">
-          <span>When was it completed?</span>
-          <input
-            type="date"
-            value={pickDate}
-            min={`${goal.year}-01-01`}
-            max={`${goal.year}-12-31` < today ? `${goal.year}-12-31` : today}
-            onChange={(e) => setPickDate(e.target.value)}
-          />
-          <button className="pill-btn" onClick={markPicked}>Mark</button>
-        </div>
-      )}
 
       <p className="swipe-hint muted">◀ swipe for other months ▶</p>
       <HexBoard goal={goal} focusMonth={focusMonth} />

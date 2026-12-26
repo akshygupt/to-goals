@@ -26,6 +26,8 @@ import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/700.css';
 import '@fontsource/space-mono/400.css';
 import '@fontsource/space-mono/700.css';
+import '@fontsource/handjet';
+import '@fontsource/bungee';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(

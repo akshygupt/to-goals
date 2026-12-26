@@ -30,7 +30,11 @@ export const hsvToHex = (h: number, s: number, v: number) =>
 /* ---------- the wheel ---------- */
 const RES = 41; // drawn at low resolution and scaled up, so the wheel itself looks pixelated
 
-/** Hue around the circle, saturation from the centre out; a slider below sets brightness. */
+/**
+ * Hue around the circle, saturation from the centre out; a slider below sets brightness.
+ * The wheel is always drawn in full colour (even when the current colour is black), so it
+ * is easy to pick any colour from any theme.
+ */
 export default function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [h, s, v] = hexToHsv(value);
@@ -47,19 +51,21 @@ export default function ColorWheel({ value, onChange }: { value: string; onChang
         const i = (y * RES + x) * 4;
         if (dist > 1) { img.data[i + 3] = 0; continue; }
         const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
-        const [r, g, b] = hsvToRgb(hue, Math.min(1, dist), v);
+        const [r, g, b] = hsvToRgb(hue, Math.min(1, dist), 1);
         img.data.set([r, g, b, 255], i);
       }
     }
     ctx.putImageData(img, 0, 0);
-  }, [v]);
+  }, []);
 
   const pick = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
     const sat = Math.min(1, Math.hypot(dx, dy) / (r.width / 2));
-    onChange(hsvToHex(hue, sat, Math.max(v, 0.05)));
+    // Picking on the wheel from a very dark colour (e.g. black) jumps to full brightness,
+    // so you get the colour you tapped; otherwise the brightness setting is kept.
+    onChange(hsvToHex(hue, sat, v < 0.2 ? 1 : v));
   };
 
   // Marker position on the wheel

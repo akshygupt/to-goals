@@ -2,21 +2,22 @@ import { useState } from 'react';
 import ColorWheel from '../components/ColorWheel';
 import PaintScreen from './PaintScreen';
 import HomeScreen from './HomeScreen';
-import { PALETTE_PRESETS, THEME_PRESETS, useStore, type ThemeKey } from '../store';
+import { THEME_PRESETS, useStore, type ThemeKey } from '../store';
 import { FONTS, fontByKey } from '../fonts';
 import { FACT_TOPICS, MY_FACTS_KEY } from '../funFacts';
 import { useUi } from '../ui';
 
+/** Every colour the user can change, with a plain name. */
 const THEME_SLOTS: { key: ThemeKey; label: string }[] = [
   { key: 'bg', label: 'Background' },
-  { key: 'card', label: 'Cards' },
-  { key: 'ink', label: 'Text' },
-  { key: 'accent', label: 'Accent' },
-  { key: 'board', label: 'Year board' },
+  { key: 'card', label: 'Boxes' },
+  { key: 'ink', label: 'Text & lines' },
+  { key: 'accent', label: 'Buttons' },
+  { key: 'board', label: 'Calendar' },
 ];
 
 type Slot = { kind: 'theme'; key: ThemeKey } | { kind: 'palette'; index: number };
-type SectionKey = 'themes' | 'font' | 'facts' | 'home' | 'colours';
+type SectionKey = 'themes' | 'font' | 'colours' | 'facts';
 
 /** A collapsed settings section: only its header shows until it is tapped. */
 function Section({
@@ -46,39 +47,51 @@ function Section({
   );
 }
 
+/** A settings row that is a single action (no content to open). */
+function ActionRow({ title, summary, onClick, danger }: { title: string; summary?: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <section className={`card section ${danger ? 'danger' : ''}`}>
+      <button className="section-head" onClick={onClick}>
+        <span className="section-title">{title}</span>
+        {summary && <span className="section-summary">{summary}</span>}
+        <span className="chev">›</span>
+      </button>
+    </section>
+  );
+}
+
 export default function SettingsScreen() {
   const theme = useStore((s) => s.theme);
   const palette = useStore((s) => s.palette);
   const font = useStore((s) => s.font);
-  const designs = useStore((s) => s.designs);
   const stickerCount = useStore((s) => s.stickers.length);
   const funFactsOn = useStore((s) => s.funFactsOn);
   const customFacts = useStore((s) => s.customFacts);
   const factTopics = useStore((s) => s.factTopics);
   const {
-    setThemeColor, setPaletteColor, setPalette, setTheme, resetLook, setFont, deleteDesign,
+    setThemeColor, setPaletteColor, setPalette, setTheme, resetLook, setFont,
     setFunFactsOn, addCustomFact, deleteCustomFact, toggleFactTopic,
   } = useStore.getState();
+  const paint = useUi((s) => s.paint);
   const openPaint = useUi((s) => s.openPaint);
-  const painting = useUi((s) => s.paint !== null);
   const arranging = useUi((s) => s.arranging);
   const setArranging = useUi((s) => s.setArranging);
 
   const [openSection, setOpenSection] = useState<SectionKey | null>(null);
-  const [slot, setSlot] = useState<Slot>({ kind: 'theme', key: 'accent' });
+  const [slot, setSlot] = useState<Slot>({ kind: 'theme', key: 'bg' });
   const [factText, setFactText] = useState('');
   const [factEmoji, setFactEmoji] = useState('');
 
   const toggle = (id: SectionKey) => setOpenSection((o) => (o === id ? null : id));
   const currentFont = fontByKey(font);
   const current = slot.kind === 'theme' ? theme[slot.key] : palette[slot.index];
-  const label = slot.kind === 'theme' ? THEME_SLOTS.find((t) => t.key === slot.key)!.label : `Colour ${slot.index + 1}`;
+  const label = slot.kind === 'theme' ? THEME_SLOTS.find((t) => t.key === slot.key)!.label : `Goal colour ${slot.index + 1}`;
   const change = (hex: string) => (slot.kind === 'theme' ? setThemeColor(slot.key, hex) : setPaletteColor(slot.index, hex));
   const isSel = (s: Slot) =>
     s.kind === slot.kind && (s.kind === 'theme' ? s.key === (slot as typeof s).key : s.index === (slot as typeof s).index);
 
   // Paint and the home-screen template take over this tab while open.
-  if (painting) return <PaintScreen />;
+  if (paint) return <PaintScreen key={paint.designId ?? 'new'} />;
   if (arranging) return <HomeScreen arrange onDoneArranging={() => setArranging(false)} />;
 
   const themeName = THEME_PRESETS.find((p) => Object.entries(p.theme).every(([k, v]) => theme[k as ThemeKey] === v))?.name ?? 'Custom';
@@ -90,12 +103,18 @@ export default function SettingsScreen() {
         <p className="muted">Tap a section to open it.</p>
       </header>
 
+      {/* 1. Themes */}
       <Section id="themes" title="Themes" summary={themeName} open={openSection === 'themes'} onToggle={toggle}>
         <div className="presets">
           {THEME_PRESETS.map((p) => (
-            <button key={p.name} className="preset" onClick={() => setTheme(p.theme)} style={{ background: p.theme.bg, color: p.theme.ink }}>
+            <button
+              key={p.name}
+              className="preset"
+              onClick={() => { setTheme(p.theme); setPalette(p.palette); }}
+              style={{ background: p.theme.bg, color: p.theme.ink }}
+            >
               <span className="preset-dots">
-                {[p.theme.card, p.theme.accent, p.theme.board].map((c, i) => <i key={i} style={{ background: c }} />)}
+                {[p.theme.card, p.theme.accent, p.palette[0], p.palette[3]].map((c, i) => <i key={i} style={{ background: c }} />)}
               </span>
               {p.name}
             </button>
@@ -103,6 +122,7 @@ export default function SettingsScreen() {
         </div>
       </Section>
 
+      {/* 2. Font */}
       <Section id="font" title="Font" summary={currentFont.name} open={openSection === 'font'} onToggle={toggle}>
         {[
           { label: 'Pixel', fonts: FONTS.filter((f) => f.pixel) },
@@ -128,6 +148,36 @@ export default function SettingsScreen() {
         ))}
       </Section>
 
+      {/* 3. Home screen: straight into Paint */}
+      <ActionRow
+        title="Home screen"
+        summary={stickerCount ? `${stickerCount} sticker${stickerCount > 1 ? 's' : ''} · Paint` : 'Paint'}
+        onClick={() => openPaint(null)}
+      />
+
+      {/* 4. Colours: name of each thing, then the wheel */}
+      <Section id="colours" title="Colours" open={openSection === 'colours'} onToggle={toggle}>
+        <p className="muted small-gap">1. Choose what to colour</p>
+        <div className="slots">
+          {THEME_SLOTS.map((t) => (
+            <button key={t.key} className={`slot ${isSel({ kind: 'theme', key: t.key }) ? 'sel' : ''}`} onClick={() => setSlot({ kind: 'theme', key: t.key })}>
+              <i style={{ background: theme[t.key] }} />
+              {t.label}
+            </button>
+          ))}
+          {palette.map((c, i) => (
+            <button key={i} className={`slot ${isSel({ kind: 'palette', index: i }) ? 'sel' : ''}`} onClick={() => setSlot({ kind: 'palette', index: i })}>
+              <i style={{ background: c }} />
+              Goal colour {i + 1}
+            </button>
+          ))}
+        </div>
+
+        <p className="muted small-gap colour-step">2. Pick a colour for <b>{label}</b></p>
+        <ColorWheel value={current} onChange={change} />
+      </Section>
+
+      {/* 5. Fun facts */}
       <Section id="facts" title="Fun facts" summary={funFactsOn ? 'On' : 'Off'} open={openSection === 'facts'} onToggle={toggle}>
         <div className="row-between">
           <span>Show a fun fact when I finish a task</span>
@@ -186,65 +236,13 @@ export default function SettingsScreen() {
         )}
       </Section>
 
-      <Section
-        id="home"
-        title="Home screen"
-        summary={stickerCount ? `${stickerCount} sticker${stickerCount > 1 ? 's' : ''}` : undefined}
-        open={openSection === 'home'}
-        onToggle={toggle}
-      >
-        <p className="muted small-gap">Draw designs in Paint, then place them on your home screen.</p>
-        <button className="pill-btn arrange-btn" onClick={() => setArranging(true)}>✎ Personalize</button>
-        <p className="font-group">My designs</p>
-        <div className="design-grid">
-          <button className="design-new" onClick={() => openPaint(null)}>✎<small>New</small></button>
-          {designs.map((d) => (
-            <div key={d.id} className="design-item">
-              <button className="design-thumb" onClick={() => openPaint(d.id)} aria-label="Edit design">
-                <img src={d.data} alt="" className={d.photo ? 'smooth' : ''} />
-              </button>
-              <button className="design-del" onClick={() => window.confirm('Delete this design? It is also removed from the home screen.') && deleteDesign(d.id)} aria-label="Delete design">×</button>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="colours" title="Colours" open={openSection === 'colours'} onToggle={toggle}>
-        <p className="font-group">App colours</p>
-        <div className="slots">
-          {THEME_SLOTS.map((t) => (
-            <button key={t.key} className={`slot ${isSel({ kind: 'theme', key: t.key }) ? 'sel' : ''}`} onClick={() => setSlot({ kind: 'theme', key: t.key })}>
-              <i style={{ background: theme[t.key] }} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <p className="font-group">Goal &amp; task colours</p>
-        <div className="presets small">
-          {PALETTE_PRESETS.map((p) => (
-            <button key={p.name} className="preset" onClick={() => setPalette(p.colors)}>
-              <span className="preset-dots">{p.colors.slice(0, 5).map((c) => <i key={c} style={{ background: c }} />)}</span>
-              {p.name}
-            </button>
-          ))}
-        </div>
-        <div className="swatches big">
-          {palette.map((c, i) => (
-            <button
-              key={i}
-              className={`swatch ${isSel({ kind: 'palette', index: i }) ? 'sel' : ''}`}
-              style={{ background: c }}
-              onClick={() => setSlot({ kind: 'palette', index: i })}
-              aria-label={`Edit colour ${i + 1}`}
-            />
-          ))}
-        </div>
-
-        <p className="font-group">Editing: {label}</p>
-        <ColorWheel value={current} onChange={change} />
-        <button className="ghost-btn reset-btn" onClick={resetLook}>Reset to default look</button>
-      </Section>
+      {/* 6. Reset */}
+      <ActionRow
+        title="Reset look"
+        summary="Black & white, Arcade font"
+        danger
+        onClick={() => window.confirm('Reset colours and font to the default look? Your goals, tasks and designs stay.') && resetLook()}
+      />
     </div>
   );
 }

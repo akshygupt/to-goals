@@ -92,6 +92,12 @@ function flood(img: ImageData, x: number, y: number, c: RGBA, tolerance = 0) {
 export default function PaintScreen() {
   const designId = useUi((s) => s.paint?.designId ?? null);
   const closePaint = useUi((s) => s.closePaint);
+  const openPaint = useUi((s) => s.openPaint);
+  const setArranging = useUi((s) => s.setArranging);
+  const designs = useStore((s) => s.designs);
+  const stickers = useStore((s) => s.stickers);
+  const { addSticker, deleteDesign } = useStore.getState();
+  const [asking, setAsking] = useState(false);
   const design = useStore((s) => s.designs.find((d) => d.id === designId));
   const palette = useStore((s) => s.palette);
   const ink = useStore((s) => s.theme.ink);
@@ -103,6 +109,7 @@ export default function PaintScreen() {
   const img = useRef<ImageData>(new ImageData(32, 32));
   /** Undo history: the pixel layer plus the photo layer (null when there is no photo). */
   const undo = useRef<{ px: ImageData; photo: ImageData | null }[]>([]);
+  const redo = useRef<{ px: ImageData; photo: ImageData | null }[]>([]);
   const photoCanvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<ImageData | null>(null);
   const [hasPhoto, setHasPhoto] = useState(false);
@@ -113,7 +120,6 @@ export default function PaintScreen() {
   const [color, setColor] = useState(ink);
   const [solid, setSolid] = useState(false);
   const [mirror, setMirror] = useState(false);
-  const [wheel, setWheel] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [, force] = useState(0);
 
@@ -157,6 +163,7 @@ export default function PaintScreen() {
         img.current = toImageData(px, px.naturalWidth);
       }
       undo.current = [];
+    redo.current = [];
       requestAnimationFrame(paint);
     })();
     // Only on open.
@@ -179,7 +186,8 @@ export default function PaintScreen() {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(from, 0, 0, size, size);
     img.current = ctx.getImageData(0, 0, size, size);
-    undo.current = []; // sizes differ; keep undo simple
+    undo.current = []; // sizes differ; keep history simple
+    redo.current = [];
     setN(size);
     setDirty(true);
   };
@@ -233,9 +241,12 @@ export default function PaintScreen() {
   };
 
   const copy = (d: ImageData) => new ImageData(new Uint8ClampedArray(d.data), d.width, d.height);
+  const snapshot = () => ({ px: copy(img.current), photo: photo.current ? copy(photo.current) : null });
+  /** Before every change: remember the current picture, and forget anything "Forward" could redo. */
   const pushUndo = () => {
-    undo.current.push({ px: copy(img.current), photo: photo.current ? copy(photo.current) : null });
+    undo.current.push(snapshot());
     if (undo.current.length > MAX_UNDO) undo.current.shift();
+    redo.current = [];
     force((n) => n + 1);
   };
 
@@ -279,16 +290,42 @@ export default function PaintScreen() {
 
   const onUp = () => (drag.current = null);
 
-  const doUndo = () => {
-    const prev = undo.current.pop();
-    if (!prev || prev.px.width !== N) return;
-    img.current = prev.px;
-    photo.current = prev.photo;
-    setHasPhoto(!!prev.photo);
+  const restore = (step: { px: ImageData; photo: ImageData | null }) => {
+    img.current = step.px;
+    photo.current = step.photo;
+    setHasPhoto(!!step.photo);
     paint();
     setDirty(true);
     force((n) => n + 1);
   };
+
+  /** Back: undo the last step (it can be brought back with Forward). */
+  const goBack = () => {
+    const prev = undo.current.pop();
+    if (!prev || prev.px.width !== N) return;
+    redo.current.push(snapshot());
+    restore(prev);
+  };
+
+  /** Forward: redo a step that Back undid. */
+  const goForward = () => {
+    const next = redo.current.pop();
+    if (!next || next.px.width !== N) return;
+    undo.current.push(snapshot());
+    restore(next);
+  };
+
+  // Keyboard: Cmd/Ctrl+Z = Back, Cmd/Ctrl+Shift+Z or Ctrl+Y = Forward.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || (e.target as HTMLElement).tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); goBack(); }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); goForward(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const clear = () => {
     pushUndo();
@@ -323,13 +360,40 @@ export default function PaintScreen() {
     closePaint();
   };
 
+  const isEmpty = () => !photo.current && !img.current.data.some((v, i) => i % 4 === 3 && v > 0);
+
+  /** Done: save, then ask whether to put the design on the home screen. */
+  const done = () => {
+    if (dirty && !isEmpty()) save();
+    if (!savedId.current) return closePaint(); // nothing drawn
+    setAsking(true);
+  };
+
+  const addToHome = () => {
+    addSticker(savedId.current!);
+    setArranging(true);
+    closePaint();
+  };
+
+  const switchTo = (id: string | null) => {
+    if (dirty && !window.confirm('Leave this drawing without saving?')) return;
+    openPaint(id);
+  };
+
+  const alreadyOnHome = !!savedId.current && stickers.some((k) => k.designId === savedId.current);
+
   return (
     <div className="page paint">
       <header className="page-head row">
         <button className="link-btn" onClick={close}>‹ Settings</button>
         <h1>Paint</h1>
-        <button className="pill-btn" onClick={save} disabled={!dirty}>{dirty ? 'Save' : 'Saved'}</button>
+        <button className="pill-btn" onClick={done}>✓ Done</button>
       </header>
+
+      <div className="paint-history">
+        <button className="toggle big" onClick={goBack} disabled={!undo.current.length} aria-label="Back: undo last step">↶ Back</button>
+        <button className="toggle big" onClick={goForward} disabled={!redo.current.length} aria-label="Forward: redo">Forward ↷</button>
+      </div>
 
       <div className="paint-canvas">
         <canvas ref={photoCanvas} width={PHOTO} height={PHOTO} className="photo-layer" aria-hidden />
@@ -359,7 +423,6 @@ export default function PaintScreen() {
       <div className="paint-options">
         <button className={`toggle ${solid ? 'on' : ''}`} aria-pressed={solid} onClick={() => setSolid((v) => !v)}>■ Solid shapes</button>
         <button className={`toggle ${mirror ? 'on' : ''}`} aria-pressed={mirror} onClick={() => setMirror((v) => !v)}>⇋ Mirror</button>
-        <button className="toggle" onClick={doUndo} disabled={!undo.current.length}>↶ Undo</button>
         <button className="toggle" onClick={clear}>✕ Clear</button>
       </div>
 
@@ -387,15 +450,54 @@ export default function PaintScreen() {
         {swatches.map((c) => (
           <button key={c} className={`swatch ${c === color ? 'sel' : ''}`} style={{ background: c }} onClick={() => { setColor(c); if (tool === 'eraser') setTool('pen'); }} aria-label={`Colour ${c}`} />
         ))}
-        <button className={`swatch custom ${wheel ? 'sel' : ''}`} style={{ background: color }} onClick={() => setWheel((w) => !w)} aria-label="Custom colour">
-          +
-        </button>
       </div>
 
-      {wheel && (
-        <section className="card">
-          <ColorWheel value={color} onChange={(c) => { setColor(c); if (tool === 'eraser') setTool('pen'); }} />
-        </section>
+      <section className="card">
+        <p className="font-group">Pick any colour</p>
+        <ColorWheel value={color} onChange={(c) => { setColor(c); if (tool === 'eraser') setTool('pen'); }} />
+      </section>
+
+      <section className="card">
+        <p className="font-group">My designs</p>
+        <div className="design-grid">
+          <button className="design-new" onClick={() => switchTo(null)}>✎<small>New</small></button>
+          {designs.map((d) => (
+            <div key={d.id} className={`design-item ${d.id === savedId.current ? 'current' : ''}`}>
+              <button className="design-thumb" onClick={() => d.id !== savedId.current && switchTo(d.id)} aria-label="Edit design">
+                <img src={d.data} alt="" className={d.photo ? 'smooth' : ''} />
+              </button>
+              <button
+                className="design-del"
+                onClick={() => {
+                  if (!window.confirm('Delete this design? It is also removed from the home screen.')) return;
+                  deleteDesign(d.id);
+                  if (d.id === savedId.current) closePaint();
+                }}
+                aria-label="Delete design"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+        <button className="link-btn" onClick={() => { if (dirty && !window.confirm('Leave without saving?')) return; setArranging(true); closePaint(); }}>
+          ✎ Arrange home screen
+        </button>
+      </section>
+
+      {asking && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add-home-title">
+          <div className="modal">
+            <img src={designs.find((d) => d.id === savedId.current)?.data} alt="" className={`modal-preview ${hasPhoto ? "smooth" : ""}`} />
+            <p id="add-home-title" className="modal-title">
+              {alreadyOnHome ? 'It’s already on your home screen. Add another?' : 'Add it to your home screen?'}
+            </p>
+            <div className="modal-actions">
+              <button className="ghost-btn" onClick={() => closePaint()}>Not now</button>
+              <button className="pill-btn" onClick={addToHome}>Yes, add it</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
