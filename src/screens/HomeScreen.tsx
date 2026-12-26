@@ -8,9 +8,9 @@ import { isoDate, tasksForDay, useStore } from '../store';
 export type Destination = 'track' | 'goals' | 'today' | 'settings';
 
 const MENU: { key: Destination; label: string; icon: React.ReactNode }[] = [
-  { key: 'track', label: 'Track', icon: <ChartIcon /> },
   { key: 'goals', label: 'Set goals', icon: <GoalIcon /> },
   { key: 'today', label: 'To-Day', icon: <TodayIcon /> },
+  { key: 'track', label: 'Track', icon: <ChartIcon /> },
   { key: 'settings', label: 'Settings', icon: <GearIcon /> },
 ];
 
