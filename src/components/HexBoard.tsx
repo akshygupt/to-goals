@@ -27,7 +27,7 @@ export default function HexBoard({ goal, focusMonth }: { goal: Goal; focusMonth:
   const page = (dir: number) => {
     const el = strip.current;
     const col = el?.children[0] as HTMLElement | undefined;
-    if (el && col) el.scrollBy({ left: dir * (col.offsetWidth + 10), behavior: 'smooth' });
+    if (el && col) el.scrollBy({ left: dir * (col.offsetWidth + (parseFloat(getComputedStyle(el).columnGap) || 0)), behavior: 'smooth' });
   };
 
   return (

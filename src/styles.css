@@ -1,12 +1,12 @@
-/* ============ Pixel pastel theme ============
+/* ============ Pixel theme (black & white by default) ============
    Five theme colours come from Settings (set on :root by App.tsx);
    everything else is mixed from them. */
 :root {
-  --bg: #f4eeff;
-  --card: #fffdf8;
-  --ink: #3d3553;
-  --accent: #c7b8ff;
-  --board: #fff1d6;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --ink: #000000;
+  --accent: #000000;
+  --board: #f2f2f2;
   --muted: color-mix(in srgb, var(--ink) 55%, var(--bg));
   --line: color-mix(in srgb, var(--ink) 22%, var(--bg));
   --soft: color-mix(in srgb, var(--accent) 30%, var(--card));
@@ -69,7 +69,7 @@ button { cursor: pointer; }
 .pill-btn { padding: 5px 10px; font-size: 14px; font-weight: 600; }
 .link-btn { border: 0; background: none; color: var(--ink); padding: 4px 0; font-size: 16px; text-decoration: underline; text-decoration-thickness: 2px; }
 .ghost-btn { width: 100%; padding: 12px; border: var(--px) dashed var(--muted); background: none; color: var(--muted); font-size: 16px; }
-.danger-btn { margin-top: 14px; border: 0; background: none; color: #d9534f; font-size: 15px; padding: 4px 0; text-decoration: underline; }
+.danger-btn { margin-top: 14px; border: 0; background: none; color: var(--ink); font-size: 15px; padding: 4px 0; text-decoration: underline; }
 .del { border: 0; background: none; color: var(--muted); font-size: 22px; padding: 0 6px; }
 .day-nav { display: flex; align-items: center; gap: 8px; }
 .day-nav input { flex: 0 1 auto; padding: 6px 8px; }
@@ -87,7 +87,7 @@ button { cursor: pointer; }
   color: var(--ink); font-size: 14px; line-height: 1; display: grid; place-items: center; font-family: var(--font-display);
 }
 .task.is-done { opacity: 0.6; box-shadow: inset 8px 0 0 var(--c); }
-.task.is-done .check { background: var(--c); color: #2b2540; }
+.task.is-done .check { background: var(--c); color: var(--on-c, var(--ink)); }
 .task.is-done .task-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .task-title { flex: 1; overflow-wrap: anywhere; }
 .grip { color: var(--muted); padding: 4px 8px; cursor: grab; touch-action: none; letter-spacing: -3px; user-select: none; }
@@ -329,7 +329,7 @@ input[type='checkbox']:checked::after { content: ''; width: 6px; height: 6px; ba
 .toggle { padding: 6px 10px; border: 2px solid var(--ink); background: var(--card); font-size: 14px; }
 .toggle.on { background: var(--accent); color: var(--on-accent, var(--ink)); }
 .toggle:disabled { opacity: 0.4; }
-.toggle.danger { color: #d9534f; }
+.toggle.danger { color: var(--ink); }
 .size-pick { display: inline-flex; margin-left: auto; }
 .size-pick .toggle + .toggle { border-left: 0; }
 .paint-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -474,7 +474,7 @@ img.smooth { image-rendering: auto !important; }
 .smile { margin-top: 18px; }
 
 /* Settings action rows */
-.card.section.danger .section-title { color: #d9534f; }
+.card.section.danger .section-title { color: var(--ink); }
 .colour-step { margin-top: 14px; }
 .slots { margin-bottom: 4px; }
 
@@ -540,3 +540,8 @@ img.smooth { image-rendering: auto !important; }
 @keyframes star-pop { from { transform: scale(0); } to { transform: scale(1); } }
 .plant.bloomed { animation: celebrate-breathe 1.6s steps(4) 2; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) { .pop-in, .star, .big-star, .scene .cloud { animation: none; opacity: 1; } }
+
+/* ---------- v8: goal calendar shows one month at a time ---------- */
+.board-frame.big .month-strip { grid-auto-columns: 100%; gap: 14px; }
+.board-frame.big .honeycomb { grid-template-columns: repeat(auto-fill, minmax(49px, 1fr)); gap: 7px; }
+.board-frame.big .month-label span:first-child { font-size: calc(15px * var(--ds, 1)); }

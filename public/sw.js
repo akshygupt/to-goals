@@ -1,5 +1,5 @@
 // Minimal offline cache: network-first, falling back to cache.
-const CACHE = 'to-goals-v2';
+const CACHE = 'to-goals-v3';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (e) => {
