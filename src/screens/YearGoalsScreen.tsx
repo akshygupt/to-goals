@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MONTHS, SYMBOLS, WEEKDAYS, WEEK_ORDER, describePart, useStore, type Goal, type Repeat } from '../store';
 
 export default function YearGoalsScreen() {
@@ -76,12 +76,15 @@ function YearDetail({ year, onBack }: { year: number; onBack: () => void }) {
   const addGoal = useStore((s) => s.addGoal);
   const [text, setText] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [freshId, setFreshId] = useState<string | null>(null); // just added: ask how to break it down
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
-    addGoal(year, text.trim());
+    const id = addGoal(year, text.trim());
     setText('');
+    setOpenId(id);
+    setFreshId(id);
   };
 
   return (
@@ -101,7 +104,13 @@ function YearDetail({ year, onBack }: { year: number; onBack: () => void }) {
 
       <ul className="goal-list">
         {goals.map((g) => (
-          <GoalCard key={g.id} goal={g} open={openId === g.id} onToggle={() => setOpenId(openId === g.id ? null : g.id)} />
+          <GoalCard
+            key={g.id}
+            goal={g}
+            open={openId === g.id}
+            fresh={freshId === g.id}
+            onToggle={() => { setOpenId(openId === g.id ? null : g.id); setFreshId(null); }}
+          />
         ))}
       </ul>
     </div>
@@ -110,7 +119,11 @@ function YearDetail({ year, onBack }: { year: number; onBack: () => void }) {
 
 type RepeatKind = Repeat['kind'];
 
-function GoalCard({ goal, open, onToggle }: { goal: Goal; open: boolean; onToggle: () => void }) {
+function GoalCard({ goal, open, fresh, onToggle }: { goal: Goal; open: boolean; fresh: boolean; onToggle: () => void }) {
+  const card = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (fresh) card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [fresh]);
   const { updateGoal, deleteGoal, togglePart, deletePart } = useStore.getState();
   const palette = useStore((s) => s.palette);
   const once = goal.parts.filter((p) => p.repeat.kind === 'once');
@@ -120,7 +133,7 @@ function GoalCard({ goal, open, onToggle }: { goal: Goal; open: boolean; onToggl
   const byMonth = MONTHS.map((m, i) => ({ m, i, parts: once.filter((p) => p.month === i) })).filter((x) => x.parts.length);
 
   return (
-    <li className="goal-card" style={{ ['--c' as string]: goal.color }}>
+    <li ref={card} className={`goal-card ${fresh ? 'fresh' : ''}`} style={{ ['--c' as string]: goal.color }}>
       <button className="goal-head" onClick={onToggle} aria-expanded={open}>
         <span className="goal-sym" style={{ color: goal.color }}>{goal.symbol}</span>
         <span className="goal-title">{goal.title}</span>
@@ -136,6 +149,13 @@ function GoalCard({ goal, open, onToggle }: { goal: Goal; open: boolean; onToggl
 
       {open && (
         <div className="goal-body">
+          {fresh && (
+            <div className="breakdown-ask">
+              <p className="breakdown-q">How can we break down <b>“{goal.title}”</b>?</p>
+              <p className="muted">Add the small steps that get you there. Repeating steps show up on your To-Day list.</p>
+            </div>
+          )}
+          {fresh && <StepForm goal={goal} autoFocus />}
           <div className="custom-row">
             <span className="label">Colour</span>
             <div className="swatches">
@@ -166,7 +186,7 @@ function GoalCard({ goal, open, onToggle }: { goal: Goal; open: boolean; onToggl
             </div>
           </div>
 
-          <StepForm goal={goal} />
+          {!fresh && <StepForm goal={goal} />}
 
           {repeating.length > 0 && (
             <div className="month-group">
@@ -216,7 +236,7 @@ function GoalCard({ goal, open, onToggle }: { goal: Goal; open: boolean; onToggl
 }
 
 /** Add a step: what, how often (once / every day / chosen weekdays), and for which months. */
-function StepForm({ goal }: { goal: Goal }) {
+function StepForm({ goal, autoFocus }: { goal: Goal; autoFocus?: boolean }) {
   const addPart = useStore((s) => s.addPart);
   const startMonth = goal.year === new Date().getFullYear() ? new Date().getMonth() : 0;
   const [title, setTitle] = useState('');
@@ -237,8 +257,8 @@ function StepForm({ goal }: { goal: Goal }) {
 
   return (
     <form className="step-form" onSubmit={submit}>
-      <h3 className="section-title">Add a step</h3>
-      <input className="step-title" placeholder="e.g. Go for a run" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <h3 className="section-title">{autoFocus ? (goal.parts.length ? 'Add another step' : 'First step') : 'Add a step'}</h3>
+      <input className="step-title" autoFocus={autoFocus} placeholder="e.g. Go for a run" value={title} onChange={(e) => setTitle(e.target.value)} />
 
       <div className="segmented small" role="radiogroup" aria-label="How often">
         {(['once', 'daily', 'weekly'] as const).map((k) => (

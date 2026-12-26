@@ -111,7 +111,7 @@ type State = {
   tasks: Task[];
   addYear: (year: number) => void;
   removeYear: (year: number) => void;
-  addGoal: (year: number, title: string) => void;
+  addGoal: (year: number, title: string) => string;
   updateGoal: (id: string, patch: Partial<Pick<Goal, 'title' | 'color' | 'symbol'>>) => void;
   deleteGoal: (id: string) => void;
   addPart: (goalId: string, part: Omit<GoalPart, 'id' | 'done'>) => void;
@@ -216,11 +216,12 @@ export const useStore = create<State>()(
       removeYear: (year) =>
         set((s) => (s.goals.some((g) => g.year === year) ? s : { years: s.years.filter((y) => y !== year) })),
 
-      addGoal: (year, title) =>
+      addGoal: (year, title) => {
+        const id = uid();
         set((s) => {
           const used = s.goals.filter((g) => g.year === year).length;
           const goal: Goal = {
-            id: uid(),
+            id,
             year,
             title,
             color: s.palette[used % s.palette.length],
@@ -229,7 +230,9 @@ export const useStore = create<State>()(
             completions: [],
           };
           return { goals: [...s.goals, goal] };
-        }),
+        });
+        return id;
+      },
 
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
 

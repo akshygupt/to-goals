@@ -500,3 +500,8 @@ img.smooth { image-rendering: auto !important; }
 .smile-text { margin: 12px 0 0; font-size: 18px; font-weight: 600; }
 @keyframes smile-bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .smile.done { animation: none; } }
+
+/* New goal: ask how to break it down */
+.breakdown-ask { border: var(--px) dashed var(--ink); padding: 10px 12px; margin-bottom: 12px; }
+.breakdown-q { font-size: 18px; margin: 0 0 4px; }
+.breakdown-ask .muted { margin: 0; font-size: 14px; }
