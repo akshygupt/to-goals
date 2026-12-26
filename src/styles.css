@@ -528,12 +528,15 @@ img.smooth { image-rendering: auto !important; }
 @keyframes celebrate-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
 @media (prefers-reduced-motion: reduce) { .celebration .face { animation: none; } }
 
-/* Rainbow celebration: arcs over the face, band by band */
-.celebration .face { position: relative; }
-.rainbow { position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; pointer-events: none; }
-.move-rainbow { margin-top: 36px; } /* room for the arch above the eyes */
-.rainbow-band { opacity: 0; animation: rainbow-in 0.3s steps(3) forwards; }
-.move-rainbow { animation: celebrate-breathe 1.6s steps(4) 2; }
-@keyframes rainbow-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rainbow-band { animation: none; opacity: 1; } }
-.celebration .face { isolation: isolate; }
+/* Celebration scenes: rainbow, stars, growing plant */
+.scene { display: block; }
+.pop-in { opacity: 0; animation: pop-in 0.3s steps(3) forwards; }
+@keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
+.scene .cloud { animation: pop-in 0.3s steps(3) forwards, cloud-bob 1.2s steps(2) 1.6s infinite; }
+@keyframes cloud-bob { 50% { transform: translateY(-1px); } }
+.star { transform-box: view-box; animation: twinkle 1.4s steps(3) infinite; }
+.big-star { animation: star-pop 0.5s steps(4) both, twinkle 1.8s steps(3) 0.6s infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.25; transform: scale(0.7); } }
+@keyframes star-pop { from { transform: scale(0); } to { transform: scale(1); } }
+.plant.bloomed { animation: celebrate-breathe 1.6s steps(4) 2; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .pop-in, .star, .big-star, .scene .cloud { animation: none; opacity: 1; } }

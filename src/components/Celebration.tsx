@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import Eyes, { type EyeMood } from './Eyes';
 import Smile from './Smile';
-import Rainbow, { H as RB_H, W as RB_W } from './Rainbow';
+import { PlantScene, RainbowScene, StarsScene } from './Scenes';
 
-/** The little routines the face can do when every task of the day is done. */
-const MOVES: { key: string; eyes: EyeMood; text: string }[] = [
+/** What can happen when every task of the day is done: the face does a move, or a little scene plays. */
+const MOVES: ({ key: string; text: string } & ({ eyes: EyeMood } | { scene: 'rainbow' | 'stars' | 'plant' }))[] = [
   { key: 'smile', eyes: 'happy', text: 'All done today!' },
   { key: 'dance', eyes: 'happy', text: 'Happy dance!' },
   { key: 'jump', eyes: 'happy', text: 'Woo-hoo!' },
   { key: 'closed', eyes: 'closed', text: 'Ahh… all done.' },
   { key: 'wink', eyes: 'wink', text: 'Nice work ;)' },
-  { key: 'rainbow', eyes: 'happy', text: 'What a day!' },
+  { key: 'rainbow', scene: 'rainbow', text: 'What a day!' },
+  { key: 'stars', scene: 'stars', text: 'You’re a star!' },
+  { key: 'plant', scene: 'plant', text: 'Look how you’ve grown!' },
 ];
 
 const pick = (not?: number) => {
@@ -20,8 +22,8 @@ const pick = (not?: number) => {
 };
 
 /**
- * The start-screen face when the day's tasks are all done. It picks a random routine
- * (smile, dance, jump, closed eyes, a wink or a rainbow); tap the face to see another.
+ * The start screen when the day's tasks are all done: a random face move (smile, dance,
+ * jump, closed eyes, wink) or scene (rainbow, stars, a plant that blooms). Tap for another.
  */
 export default function Celebration({ size = 200 }: { size?: number }) {
   const [i, setI] = useState(() => pick());
@@ -35,10 +37,18 @@ export default function Celebration({ size = 200 }: { size?: number }) {
       aria-label={`${move.text} Tap for another celebration`}
     >
       <span key={`${move.key}-${run}`} className={`face move-${move.key}`}>
-        {/* The rainbow's feet rest at the bottom of the eyes, so the eyes sit under the arch. */}
-        {move.key === 'rainbow' && <Rainbow width={size * 1.5} top={(size * 13) / 21 - (size * 1.5 * RB_H) / RB_W} />}
-        <Eyes size={size} mood={move.eyes} />
-        <Smile key={run} />
+        {'eyes' in move ? (
+          <>
+            <Eyes size={size} mood={move.eyes} />
+            <Smile />
+          </>
+        ) : move.scene === 'rainbow' ? (
+          <RainbowScene width={size * 1.6} />
+        ) : move.scene === 'stars' ? (
+          <StarsScene width={size * 1.5} />
+        ) : (
+          <PlantScene width={size * 1.25} />
+        )}
       </span>
       <span className="smile-text">{move.text}</span>
     </button>
