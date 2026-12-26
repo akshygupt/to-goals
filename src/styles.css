@@ -450,3 +450,14 @@ img.smooth { image-rendering: auto !important; }
   background: var(--card); border: var(--px) solid var(--ink); box-shadow: var(--shadow); }
 .start-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 .page.start.decorating .start-menu { pointer-events: none; }
+
+/* Personalize: resize handle and size/spin sliders */
+.sticker-layer.editing { touch-action: none; } /* lets two-finger pinch reach the app instead of zooming the page */
+.resize-handle { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); z-index: 3;
+  background: var(--card); border: var(--px) solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: nwse-resize; touch-action: none; }
+.resize-handle::after { content: ''; position: absolute; inset: 4px; background: var(--ink); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.tray-slider { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 15px; }
+.tray-slider > span { width: 38px; color: var(--muted); }
+.tray-slider input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.tray-slider .toggle { width: 34px; padding: 4px 0; font-size: 16px; }
+.tray-tip { flex: 1; font-size: 12px; color: var(--muted); text-align: center; }
