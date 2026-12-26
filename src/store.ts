@@ -328,14 +328,24 @@ export const useStore = create<State>()(
     }),
     {
       name: 'habit-tracker-v1',
-      version: 1,
+      version: 2,
       migrate: (persisted, version) => {
-        const st = persisted as { goals?: Goal[] };
+        const st = persisted as { goals?: Goal[]; tasks?: Task[]; theme?: Theme; palette?: string[] };
         if (version < 1 && st.goals) {
           st.goals = st.goals.map((g) => ({
             ...g,
             parts: g.parts.map((p) => ({ ...p, endMonth: p.endMonth ?? p.month, repeat: p.repeat ?? { kind: 'once' } })),
           }));
+        }
+        if (version < 2) {
+          // Black & white became the default look: move saved data over to it,
+          // mapping each goal/task colour to the swatch in the same position.
+          const old = st.palette ?? [];
+          const map = new Map(old.map((c, i) => [c, DEFAULT_PALETTE[i % DEFAULT_PALETTE.length]]));
+          st.theme = DEFAULT_THEME;
+          st.palette = DEFAULT_PALETTE;
+          st.goals = st.goals?.map((g) => ({ ...g, color: map.get(g.color) ?? DEFAULT_PALETTE[0] }));
+          st.tasks = st.tasks?.map((t) => ({ ...t, color: map.get(t.color) ?? DEFAULT_PALETTE[0] }));
         }
         return st as State;
       },
