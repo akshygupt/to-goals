@@ -18,8 +18,20 @@ const EYE = [
 ];
 const W = 9, H = 13;
 
-/** Pixel-art mascot whose pupils follow the pointer, one pixel at a time. */
-export default function Eyes({ size = 120 }: { size?: number }) {
+// Happy, closed eyes: an upturned arc (^), two pixels thick, drawn mid-height.
+const HAPPY = [
+  '...###...',
+  '.##...##.',
+  '#.......#',
+  '#.......#',
+];
+const HAPPY_TOP = 5;
+
+/**
+ * Pixel-art mascot whose pupils follow the pointer, one pixel at a time.
+ * With `happy`, the eyes close into smiling ^ ^ arcs.
+ */
+export default function Eyes({ size = 120, happy = false }: { size?: number; happy?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blink, setBlink] = useState(false);
@@ -40,6 +52,16 @@ export default function Eyes({ size = 120 }: { size?: number }) {
 
   const eye = (ox: number) => {
     const px: React.ReactNode[] = [];
+    if (happy) {
+      HAPPY.forEach((row, y) =>
+        [...row].forEach((c, x) => {
+          if (c !== '#') return;
+          // Second row of pixels just below makes the arc bold and friendly.
+          px.push(<rect key={`h${x}-${y}`} x={ox + x} y={HAPPY_TOP + y} width={1} height={2} className="eye-ink" />);
+        })
+      );
+      return px;
+    }
     if (blink) {
       for (let x = 0; x < W; x++) px.push(<rect key={`b${x}`} x={ox + x} y={6} width={1} height={1} className="eye-ink" />);
       return px;

@@ -43,7 +43,7 @@ export default function HomeScreen({
       <StickerLayer editing={arrange} onDone={() => onDoneArranging?.()} />
       <div className="start-center">
         <p className="wordmark">TO GOALS</p>
-        <Eyes size={200} />
+        <Eyes size={200} happy={allDone} />
         {allDone ? <Smile /> : <p className="mood">{mood}</p>}
       </div>
       <nav className="start-menu" aria-label="Go to">
