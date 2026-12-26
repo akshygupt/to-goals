@@ -55,6 +55,21 @@ export const TodayIcon = () => (
   ]} />
 );
 
+/** Bar chart: tracking progress. */
+export const ChartIcon = () => (
+  <Pixel rows={[
+    '........##.',
+    '........##.',
+    '....##..##.',
+    '....##..##.',
+    '....##..##.',
+    '##..##..##.',
+    '##..##..##.',
+    '##..##..##.',
+    '##########.',
+  ]} />
+);
+
 export const GearIcon = () => (
   <Pixel rows={[
     '....###....',

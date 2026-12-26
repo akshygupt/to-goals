@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { useUi } from '../ui';
 
 const SIZES = [16, 32, 64]; // canvas is size x size pixels
+const PHOTO = 512; // photos keep full detail at this size, under the pixel layer
 const MAX_UNDO = 40;
 
 type Tool = 'pen' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill';
@@ -100,7 +101,11 @@ export default function PaintScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [N, setN] = useState(32);
   const img = useRef<ImageData>(new ImageData(32, 32));
-  const undo = useRef<ImageData[]>([]);
+  /** Undo history: the pixel layer plus the photo layer (null when there is no photo). */
+  const undo = useRef<{ px: ImageData; photo: ImageData | null }[]>([]);
+  const photoCanvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<ImageData | null>(null);
+  const [hasPhoto, setHasPhoto] = useState(false);
   const drag = useRef<{ x: number; y: number; base: ImageData } | null>(null);
   const savedId = useRef<string | null>(designId);
 
@@ -114,23 +119,46 @@ export default function PaintScreen() {
 
   const swatches = Array.from(new Set([ink, '#ffffff', '#000000', ...palette]));
 
-  const paint = () => canvas.current?.getContext('2d')?.putImageData(img.current, 0, 0);
+  const paint = () => {
+    canvas.current?.getContext('2d')?.putImageData(img.current, 0, 0);
+    const pc = photoCanvas.current?.getContext('2d');
+    if (pc) {
+      pc.clearRect(0, 0, PHOTO, PHOTO);
+      if (photo.current) pc.putImageData(photo.current, 0, 0);
+    }
+  };
 
-  // Load an existing design at its own size.
+  const loadImage = (src: string) =>
+    new Promise<HTMLImageElement>((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.src = src;
+    });
+
+  const toImageData = (im: HTMLImageElement, size: number) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(im, 0, 0, size, size);
+    return ctx.getImageData(0, 0, size, size);
+  };
+
+  // Load an existing design: its photo layer (if any) and its pixel layer at its own size.
   useEffect(() => {
     if (!design) return;
-    const im = new Image();
-    im.onload = () => {
-      setN(im.naturalWidth);
-      const c = document.createElement('canvas');
-      c.width = c.height = im.naturalWidth;
-      const ctx = c.getContext('2d')!;
-      ctx.drawImage(im, 0, 0);
-      img.current = ctx.getImageData(0, 0, c.width, c.height);
+    (async () => {
+      const px = await loadImage(design.photo ? design.pixels ?? '' : design.data).catch(() => null);
+      if (design.photo) {
+        photo.current = toImageData(await loadImage(design.photo), PHOTO);
+        setHasPhoto(true);
+      }
+      if (px && px.naturalWidth) {
+        setN(px.naturalWidth);
+        img.current = toImageData(px, px.naturalWidth);
+      }
       undo.current = [];
       requestAnimationFrame(paint);
-    };
-    im.src = design.data;
+    })();
     // Only on open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -156,33 +184,42 @@ export default function PaintScreen() {
     setDirty(true);
   };
 
-  /** Import a photo: crop to a centred square, shrink to the canvas size (pixel-art look). */
+  /**
+   * Import a photo as a smooth background layer (not pixelated): cropped to a centred square
+   * at full detail. The pixel layer stays on top, so you can still draw on it.
+   */
   const importPhoto = (file: File) => {
     const url = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
-      const size = N < 64 ? 64 : N; // photos need more pixels to be recognisable
+    loadImage(url).then((im) => {
       const side = Math.min(im.naturalWidth, im.naturalHeight);
       const c = document.createElement('canvas');
-      c.width = c.height = size;
+      c.width = c.height = PHOTO;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      ctx.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, PHOTO, PHOTO);
       pushUndo();
-      img.current = ctx.getImageData(0, 0, size, size);
-      if (size !== N) { undo.current = []; setN(size); }
+      photo.current = ctx.getImageData(0, 0, PHOTO, PHOTO);
+      setHasPhoto(true);
       paint();
       setDirty(true);
       URL.revokeObjectURL(url);
-    };
-    im.src = url;
+    });
+  };
+
+  const removePhoto = () => {
+    pushUndo();
+    photo.current = null;
+    setHasPhoto(false);
+    paint();
+    setDirty(true);
   };
 
   /** Erase the background: clear colours similar to the corners, spreading in from the edges. */
   const cutOut = () => {
     pushUndo();
-    const corners = [[0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1]];
-    for (const [x, y] of corners) flood(img.current, x, y, CLEAR, 60);
+    const layer = photo.current ?? img.current;
+    const n = layer.width;
+    for (const [x, y] of [[0, 0], [n - 1, 0], [0, n - 1], [n - 1, n - 1]]) flood(layer, x, y, CLEAR, 60);
     paint();
     setDirty(true);
   };
@@ -195,8 +232,9 @@ export default function PaintScreen() {
     };
   };
 
+  const copy = (d: ImageData) => new ImageData(new Uint8ClampedArray(d.data), d.width, d.height);
   const pushUndo = () => {
-    undo.current.push(new ImageData(new Uint8ClampedArray(img.current.data), img.current.width, img.current.height));
+    undo.current.push({ px: copy(img.current), photo: photo.current ? copy(photo.current) : null });
     if (undo.current.length > MAX_UNDO) undo.current.shift();
     force((n) => n + 1);
   };
@@ -243,8 +281,10 @@ export default function PaintScreen() {
 
   const doUndo = () => {
     const prev = undo.current.pop();
-    if (!prev || prev.width !== N) return;
-    img.current = prev;
+    if (!prev || prev.px.width !== N) return;
+    img.current = prev.px;
+    photo.current = prev.photo;
+    setHasPhoto(!!prev.photo);
     paint();
     setDirty(true);
     force((n) => n + 1);
@@ -253,13 +293,28 @@ export default function PaintScreen() {
   const clear = () => {
     pushUndo();
     img.current = new ImageData(N, N);
+    photo.current = null;
+    setHasPhoto(false);
     paint();
     setDirty(true);
   };
 
   const save = () => {
-    const data = canvas.current!.toDataURL('image/png');
-    savedId.current = saveDesign(savedId.current, data);
+    const pixels = canvas.current!.toDataURL('image/png');
+    if (!photo.current) {
+      savedId.current = saveDesign(savedId.current, { data: pixels });
+    } else {
+      // Finished image: the smooth photo with the pixel drawing scaled up crisply on top.
+      const c = document.createElement('canvas');
+      c.width = c.height = PHOTO;
+      const ctx = c.getContext('2d')!;
+      ctx.putImageData(photo.current, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(canvas.current!, 0, 0, PHOTO, PHOTO);
+      const data = c.toDataURL('image/webp', 0.85); // WebP keeps transparency and stays small
+      const photoUrl = photoCanvas.current!.toDataURL('image/webp', 0.85);
+      savedId.current = saveDesign(savedId.current, { data, photo: photoUrl, pixels });
+    }
     setDirty(false);
   };
 
@@ -277,6 +332,7 @@ export default function PaintScreen() {
       </header>
 
       <div className="paint-canvas">
+        <canvas ref={photoCanvas} width={PHOTO} height={PHOTO} className="photo-layer" aria-hidden />
         <canvas
           ref={canvas}
           width={N}
@@ -287,7 +343,7 @@ export default function PaintScreen() {
           onPointerCancel={onUp}
           aria-label="Drawing canvas"
         />
-        <div className="paint-grid" style={{ ['--n' as string]: N }} aria-hidden />
+        <div className={`paint-grid ${hasPhoto ? 'faint' : ''}`} style={{ ['--n' as string]: N }} aria-hidden />
         {mirror && <div className="paint-mirror" aria-hidden />}
       </div>
 
@@ -310,6 +366,7 @@ export default function PaintScreen() {
       <div className="paint-options">
         <button className="toggle" onClick={() => fileInput.current?.click()}>🖼 Photo</button>
         <button className="toggle" onClick={cutOut}>✂ Cut out background</button>
+        {hasPhoto && <button className="toggle danger" onClick={removePhoto}>✕ Photo</button>}
         <span className="size-pick" role="radiogroup" aria-label="Canvas size">
           {SIZES.map((sz) => (
             <button key={sz} role="radio" aria-checked={N === sz} className={`toggle ${N === sz ? 'on' : ''}`} onClick={() => resize(sz)}>

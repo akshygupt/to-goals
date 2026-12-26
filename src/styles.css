@@ -417,3 +417,36 @@ input[type='checkbox']:checked::after { content: ''; width: 6px; height: 6px; ba
 .chip.on { border: var(--px) solid var(--ink); background: var(--accent); color: var(--on-accent, var(--ink)); }
 .mini-hex { overflow: hidden; }
 .hex { overflow: hidden; }
+
+/* Paint: smooth photo layer under the pixel layer */
+.paint-canvas canvas.photo-layer { image-rendering: auto; pointer-events: none; }
+.paint-grid.faint { opacity: 0.12; }
+img.smooth { image-rendering: auto !important; }
+
+/* ---------- v6 ---------- */
+/* Bottom tab bar, 10% shorter */
+.tab { padding: 6px 0 9px; gap: 2px; font-size: 12px; }
+.tab svg { width: 24px; height: 24px; }
+
+/* Settings: collapsible sections */
+.card.section { padding: 0; }
+.section-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px; border: 0; background: none; text-align: left; }
+.section-head .section-title { margin: 0; flex: 1; }
+.section-summary { color: var(--muted); font-size: 14px; }
+.section-head .chev { margin-left: 0; }
+.section.open .section-head { border-bottom: var(--px) solid var(--ink); }
+.section-body { padding: 14px; }
+.section-body > .font-group:first-child { margin-top: 0; }
+.presets.small { margin-bottom: 10px; }
+.reset-btn { margin-top: 16px; }
+
+/* Start screen: just the eyes, then where to go */
+.page.start { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding-bottom: calc(env(safe-area-inset-bottom) + 28px); }
+.start-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.start-center .wordmark { margin-bottom: 26px; }
+.start-center .mood { margin-top: 22px; }
+.start-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.start-btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 10px; font-size: 18px;
+  background: var(--card); border: var(--px) solid var(--ink); box-shadow: var(--shadow); }
+.start-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.page.start.decorating .start-menu { pointer-events: none; }

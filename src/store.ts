@@ -1,12 +1,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export const DEFAULT_PALETTE = ['#ffb5c2', '#ffd59e', '#fff09e', '#b5ead7', '#a8d8ff', '#c7b8ff', '#ffc6a8', '#d4f0a0'];
+/** Goal & task colour sets. Black & white is the default. */
+export const PALETTE_PRESETS: { name: string; colors: string[] }[] = [
+  { name: 'Black & white', colors: ['#000000', '#2b2b2b', '#4d4d4d', '#6e6e6e', '#8f8f8f', '#adadad', '#c9c9c9', '#e0e0e0'] },
+  { name: 'Pastel', colors: ['#ffb5c2', '#ffd59e', '#fff09e', '#b5ead7', '#a8d8ff', '#c7b8ff', '#ffc6a8', '#d4f0a0'] },
+];
+export const DEFAULT_PALETTE = PALETTE_PRESETS[0].colors;
 
 export type Theme = { bg: string; card: string; ink: string; accent: string; board: string };
 export type ThemeKey = keyof Theme;
 
 export const THEME_PRESETS: { name: string; theme: Theme }[] = [
+  { name: 'Black & white', theme: { bg: '#ffffff', card: '#ffffff', ink: '#000000', accent: '#000000', board: '#f2f2f2' } },
   { name: 'Lavender', theme: { bg: '#f4eeff', card: '#fffdf8', ink: '#3d3553', accent: '#c7b8ff', board: '#fff1d6' } },
   { name: 'Peach', theme: { bg: '#fff1e8', card: '#fffaf6', ink: '#4a3a35', accent: '#ffb59a', board: '#fde3d3' } },
   { name: 'Mint', theme: { bg: '#e9f8f0', card: '#fbfffd', ink: '#2f4a40', accent: '#9adcc0', board: '#dff3ea' } },
@@ -59,7 +65,13 @@ export type Task = {
 };
 
 /** A picture drawn in Paint: a small pixel image stored as a PNG data URL. */
-export type Design = { id: string; data: string; updatedAt: number };
+/**
+ * A design from Paint. `data` is the finished image used for stickers and thumbnails.
+ * Designs with a photo also keep their layers for re-editing: `photo` (smooth, full detail)
+ * and `pixels` (the pixel drawing on top).
+ */
+export type Design = { id: string; data: string; updatedAt: number; photo?: string; pixels?: string };
+export type DesignLayers = Pick<Design, 'data' | 'photo' | 'pixels'>;
 
 /** A design placed on the home screen. x is a fraction of the page width, y is px from the top. */
 export type Sticker = { id: string; designId: string; x: number; y: number; size: number; rot: number };
@@ -79,7 +91,8 @@ type State = {
   font: string;
   setFont: (key: string) => void;
   designs: Design[];
-  saveDesign: (id: string | null, data: string) => string;
+  saveDesign: (id: string | null, layers: DesignLayers) => string;
+  setPalette: (colors: string[]) => void;
   deleteDesign: (id: string) => void;
   stickers: Sticker[];
   addSticker: (designId: string) => void;
@@ -137,14 +150,15 @@ export const useStore = create<State>()(
       setFont: (font) => set({ font }),
 
       designs: [],
-      saveDesign: (id, data) => {
+      saveDesign: (id, layers) => {
         const now = Date.now();
+        const clean = { data: layers.data, photo: layers.photo, pixels: layers.photo ? layers.pixels : undefined };
         if (id && get().designs.some((d) => d.id === id)) {
-          set((s) => ({ designs: s.designs.map((d) => (d.id === id ? { ...d, data, updatedAt: now } : d)) }));
+          set((s) => ({ designs: s.designs.map((d) => (d.id === id ? { ...d, ...clean, updatedAt: now } : d)) }));
           return id;
         }
         const nid = uid();
-        set((s) => ({ designs: [...s.designs, { id: nid, data, updatedAt: now }] }));
+        set((s) => ({ designs: [...s.designs, { id: nid, ...clean, updatedAt: now }] }));
         return nid;
       },
       deleteDesign: (id) =>
@@ -167,6 +181,16 @@ export const useStore = create<State>()(
         }),
 
       palette: DEFAULT_PALETTE,
+      setPalette: (colors) =>
+        set((s) => {
+          // Goals and tasks move to the colour in the same position of the new set.
+          const map = new Map(s.palette.map((c, i) => [c, colors[i % colors.length]]));
+          return {
+            palette: colors,
+            goals: s.goals.map((g) => ({ ...g, color: map.get(g.color) ?? g.color })),
+            tasks: s.tasks.map((t) => ({ ...t, color: map.get(t.color) ?? t.color })),
+          };
+        }),
       setThemeColor: (key, color) => set((s) => ({ theme: { ...s.theme, [key]: color } })),
       setTheme: (theme) => set({ theme }),
       setPaletteColor: (index, color) =>
@@ -178,7 +202,10 @@ export const useStore = create<State>()(
           const tasks = s.tasks.map((t) => (t.color === old ? { ...t, color } : t));
           return { palette, goals, tasks };
         }),
-      resetLook: () => set({ theme: DEFAULT_THEME, palette: DEFAULT_PALETTE, font: 'pixelify' }),
+      resetLook: () => {
+        get().setPalette(DEFAULT_PALETTE);
+        set({ theme: DEFAULT_THEME, font: 'pixelify' });
+      },
       years: [thisYear, thisYear + 1, thisYear + 2],
       goals: [],
       tasks: [],

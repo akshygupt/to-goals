@@ -4,15 +4,16 @@ import YearGoalsScreen from './screens/YearGoalsScreen';
 import TodayScreen from './screens/TodayScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
-import { EyesIcon, GoalIcon, TodayIcon, GearIcon } from './components/Icons';
+import { EyesIcon, ChartIcon, GoalIcon, TodayIcon, GearIcon } from './components/Icons';
+import HomeScreen from './screens/HomeScreen';
 import { readableOn, useStore } from './store';
 import FunFactPopup from './components/FunFactPopup';
 import { fontByKey } from './fonts';
 
-type Tab = 'track' | 'goals' | 'today' | 'settings';
+type Tab = 'home' | 'track' | 'goals' | 'today' | 'settings';
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('track');
+  const [tab, setTab] = useState<Tab>('home');
   const theme = useStore((s) => s.theme);
   const fontKey = useStore((s) => s.font);
 
@@ -39,14 +40,16 @@ export default function App() {
   return (
     <div className="app">
       <main className="screen" key={tab}>
+        {tab === 'home' && <HomeScreen onGo={setTab} />}
         {tab === 'track' && <TrackScreen />}
         {tab === 'goals' && <YearGoalsScreen />}
         {tab === 'today' && <TodayScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </main>
       <FunFactPopup />
-      <nav className="tabbar">
-        <TabButton active={tab === 'track'} onClick={() => setTab('track')} label="Track" icon={<EyesIcon />} />
+      <nav className="tabbar" hidden={tab === 'home'}>
+        <TabButton active={false} onClick={() => setTab('home')} label="Home" icon={<EyesIcon />} />
+        <TabButton active={tab === 'track'} onClick={() => setTab('track')} label="Track" icon={<ChartIcon />} />
         <TabButton active={tab === 'goals'} onClick={() => setTab('goals')} label="Goals" icon={<GoalIcon />} />
         <TabButton active={tab === 'today'} onClick={() => setTab('today')} label="To-Day" icon={<TodayIcon />} />
         <TabButton active={tab === 'settings'} onClick={() => setTab('settings')} label="Settings" icon={<GearIcon />} />

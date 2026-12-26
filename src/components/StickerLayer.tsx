@@ -16,7 +16,7 @@ export default function StickerLayer({ editing, onDone }: { editing: boolean; on
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
-  const src = (designId: string) => designs.find((d) => d.id === designId)?.data;
+  const findDesign = (designId: string) => designs.find((d) => d.id === designId);
 
   const onDown = (e: React.PointerEvent, id: string, x: number, y: number) => {
     if (!editing) return;
@@ -43,15 +43,15 @@ export default function StickerLayer({ editing, onDone }: { editing: boolean; on
     <>
       <div ref={layer} className={`sticker-layer ${editing ? 'editing' : ''}`} onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
         {stickers.map((k) => {
-          const s = src(k.designId);
-          if (!s) return null;
+          const d = findDesign(k.designId);
+          if (!d) return null;
           return (
             <img
               key={k.id}
-              src={s}
+              src={d.data}
               alt=""
               draggable={false}
-              className={`sticker ${k.id === selected && editing ? 'sel' : ''}`}
+              className={`sticker ${d.photo ? 'smooth' : ''} ${k.id === selected && editing ? 'sel' : ''}`}
               style={{
                 left: `calc(${k.x * 100}% - ${k.size / 2}px)`,
                 top: k.y - k.size / 2,
@@ -90,7 +90,7 @@ export default function StickerLayer({ editing, onDone }: { editing: boolean; on
                 <button className="tray-new" onClick={() => openPaint(null)}>✎<small>Draw</small></button>
                 {designs.map((d) => (
                   <button key={d.id} className="tray-item" onClick={() => addSticker(d.id)} aria-label="Place design">
-                    <img src={d.data} alt="" />
+                    <img src={d.data} alt="" className={d.photo ? 'smooth' : ''} />
                   </button>
                 ))}
                 <button className="pill-btn tray-done" onClick={onDone}>Done</button>

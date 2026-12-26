@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import Eyes from '../components/Eyes';
-import StickerLayer from '../components/StickerLayer';
 import HexBoard from '../components/HexBoard';
 import BarChart from '../components/BarChart';
 import { shapeStyle } from '../shapes';
@@ -8,8 +6,8 @@ import { MONTHS, describePart, isoDate, readableOn, useStore, type Goal } from '
 
 type View = 'goals' | 'diagram';
 
-/** The home screen. With `arrange`, it is shown as an editable template for placing stickers. */
-export default function TrackScreen({ arrange = false, onDoneArranging }: { arrange?: boolean; onDoneArranging?: () => void }) {
+/** Track: the year's goals (tap one for its calendar) and the diagram. */
+export default function TrackScreen() {
   const years = useStore((s) => s.years);
   const allGoals = useStore((s) => s.goals);
   const [year, setYear] = useState(() => new Date().getFullYear());
@@ -17,7 +15,7 @@ export default function TrackScreen({ arrange = false, onDoneArranging }: { arra
   const [period, setPeriod] = useState<number | 'year'>('year');
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const open = arrange ? undefined : allGoals.find((g) => g.id === openId);
+  const open = allGoals.find((g) => g.id === openId);
   if (open) return <GoalDetail goal={open} onBack={() => setOpenId(null)} />;
 
   const goals = allGoals.filter((g) => g.year === year);
@@ -34,12 +32,10 @@ export default function TrackScreen({ arrange = false, onDoneArranging }: { arra
           : `${doneToday} of ${goals.length} goals done today.`;
 
   return (
-    <div className={`page home ${arrange ? 'decorating' : ''}`}>
-      <StickerLayer editing={arrange} onDone={() => onDoneArranging?.()} />
-      <header className="track-hero">
-        <p className="wordmark">TO GOALS</p>
-        <Eyes size={110} />
-        <p className="mood">{mood}</p>
+    <div className="page">
+      <header className="page-head">
+        <h1>Track</h1>
+        <p className="muted">{mood}</p>
       </header>
 
       <div className="toolbar">
